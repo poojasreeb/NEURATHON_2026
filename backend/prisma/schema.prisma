@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("STUDENT")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  company      Company?
+  applications Application[]
+  chatMessages ChatMessage[]
+}
+
+model Company {
+  id                 String             @id @default(uuid())
+  name               String
+  gstin              String             @unique
+  officialEmail      String             @unique
+  website            String
+  address            String
+  verificationStatus String             @default("PENDING")
+  documentUrl        String?
+  
+  employerId         String             @unique
+  employer           User               @relation(fields: [employerId], references: [id])
+  
+  jobs               Job[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model Job {
+  id          String    @id @default(uuid())
+  title       String
+  description String
+  location    String
+  salary      String?
+  type        String?
+  fraudScore  Float     @default(0)
+  status      String    @default("PENDING")
+  
+  companyId   String
+  company     Company   @relation(fields: [companyId], references: [id])
+  
+  applications Application[]
+  fraudLogs    FraudLog[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Application {
+  id        String            @id @default(uuid())
+  status    String            @default("APPLIED")
+  
+  jobId     String
+  job       Job    @relation(fields: [jobId], references: [id])
+  
+  studentId String
+  student   User   @relation(fields: [studentId], references: [id])
+  
+  resumeUrl String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FraudLog {
+  id        String   @id @default(uuid())
+  reason    String
+  score     Float
+  
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id])
+  
+  createdAt DateTime @default(now())
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  message   String
+  response  String
+  
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  
+  createdAt DateTime @default(now())
+}
+
+model Report {
+  id          String   @id @default(uuid())
+  reason      String
+  description String
+  jobId       String?
+  anonymous   Boolean  @default(true)
+  
+  reporterId  String?
+  
+  createdAt   DateTime @default(now())
+}
